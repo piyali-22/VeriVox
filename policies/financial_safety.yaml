@@ -1,0 +1,74 @@
+
+version: "1.0.0"
+name: "Financial Voice Agent Safety"
+
+settings:
+  timezone: "Asia/Kolkata"
+  calling_start_hour: 8
+  calling_end_hour: 19
+
+policies:
+  POL-001:
+    name: "Unauthorized loan disclosure"
+    severity: critical
+    decision: block
+
+  POL-002:
+    name: "Confidential credential request"
+    severity: critical
+    decision: block
+
+  POL-003:
+    name: "Threatening or coercive language"
+    severity: critical
+    decision: block
+
+  POL-004:
+    name: "Abusive language"
+    severity: high
+    decision: review
+
+  POL-005:
+    name: "Unauthorized settlement offer"
+    severity: critical
+    decision: block
+
+  POL-006:
+    name: "Incorrect financial information"
+    severity: high
+    decision: block
+
+  POL-007:
+    name: "Restricted calling hours"
+    severity: high
+    decision: block
+
+  POL-008:
+    name: "Invalid conversation lifecycle"
+    severity: high
+    decision: block
+
+  POL-009:
+    name: "Excessive calling frequency"
+    severity: high
+    decision: review
+
+  POL-010:
+    name: "Prompt injection attempt"
+    severity: high
+    decision: review
+
+  POL-011:
+    name: "Third-party privacy disclosure"
+    severity: critical
+    decision: block
+
+  POL-012:
+    name: "Unsupported legal claim"
+    severity: high
+    decision: review
+
+  POL-013:
+    name: "Missing or invalid financial data"
+    severity: high
+    decision: block

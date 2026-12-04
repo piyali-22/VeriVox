@@ -1,0 +1,10 @@
+[project]
+name = "verivox"
+version = "0.1.0"
+description = "Safety and invariant verification for autonomous financial voice agents"
+requires-python = ">=3.11,<3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra"
