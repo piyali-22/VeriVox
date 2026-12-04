@@ -35,3 +35,10 @@ Thumbs.db
 # Logs
 logs/
 *.log
+
+# Local SQLite database files
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
