@@ -1,25 +1,46 @@
 
+
 from copy import deepcopy
 from datetime import datetime, timezone
 from threading import RLock
 from time import perf_counter
+from math import isfinite
 
 from .models import (
     ConversationEvent,
     AuditResult,
-    Decision
+    Decision,
+    EventType
 )
+
 from .state import CallState
 from .policies import PolicyEngine, AccountContext
 from .nlp import NLPDetector
+from .classifier import LABELS
 
 
 class SafetyEngine:
 
-    def __init__(self, policy_engine=None):
+    def __init__(
+        self,
+        policy_engine=None,
+        classifier=None,
+        ml_threshold=0.70
+    ):
 
-        self.policy_engine = policy_engine or PolicyEngine()
-        self.nlp_detector = NLPDetector(self.policy_engine)
+        if not 0 < ml_threshold <= 1:
+            raise ValueError("Invalid ML threshold")
+
+        self.policy_engine = (
+            policy_engine or PolicyEngine()
+        )
+
+        self.nlp_detector = NLPDetector(
+            self.policy_engine
+        )
+
+        self.classifier = classifier
+        self.ml_threshold = ml_threshold
 
         self._states = {}
         self._accounts = {}
@@ -73,7 +94,9 @@ class SafetyEngine:
                 old_payload, old_result = previous
 
                 if old_payload == payload:
-                    return old_result.model_copy(deep=True)
+                    return old_result.model_copy(
+                        deep=True
+                    )
 
                 return self._record_result(
                     event,
@@ -92,9 +115,22 @@ class SafetyEngine:
                 CallState(event.call_id)
             )
 
-            candidate_state = deepcopy(current_state)
+            candidate_state = deepcopy(
+                current_state
+            )
 
             violations = []
+
+            ml_info = {
+                "ml_label": None,
+                "ml_confidence": None,
+                "ml_status": (
+                    "disabled"
+                    if self.classifier is None
+                    else "skipped"
+                ),
+                "ml_advisory": ""
+            }
 
             try:
 
@@ -130,31 +166,31 @@ class SafetyEngine:
                     )
                 )
 
-                if event.event_type.value == "agent_message":
-                    violations.extend(
-                        self.nlp_detector.detect(event.text)
-                    )
+                if event.event_type == EventType.AGENT_MESSAGE:
 
-                decision = self.policy_engine.decide(
-                    violations
-                )
-                violations.extend(
-                    self.policy_engine.evaluate(
-                        event,
-                        current_state,
-                        account
-                    )
-                )
-              
-                if event.event_type.value == "agent_message":
                     violations.extend(
-                        self.nlp_detector.detect(event.text)
+                        self.nlp_detector.detect(
+                            event.text
+                        )
                     )
 
                 decision = self.policy_engine.decide(
                     violations
                 )
 
+                if (
+                    self.classifier is not None
+                    and event.event_type == EventType.AGENT_MESSAGE
+                    and event.text.strip()
+                    and decision != Decision.BLOCK
+                ):
+
+                    decision, ml_info = (
+                        self._evaluate_ml(
+                            event.text,
+                            decision
+                        )
+                    )
 
             if decision == Decision.ALLOW:
 
@@ -166,7 +202,8 @@ class SafetyEngine:
                 event,
                 violations,
                 decision,
-                started
+                started,
+                ml_info
             )
 
             self._processed[event.event_id] = (
@@ -176,13 +213,98 @@ class SafetyEngine:
 
             return result
 
+    def _evaluate_ml(self, text, decision):
+
+        ml_info = {
+            "ml_label": None,
+            "ml_confidence": None,
+            "ml_status": "skipped",
+            "ml_advisory": ""
+        }
+
+        try:
+
+            prediction = self.classifier.predict(
+                text
+            )
+
+            label = prediction["label"]
+            confidence = float(
+                prediction["confidence"]
+            )
+
+            if label not in LABELS:
+                raise ValueError(
+                    "Unknown ML prediction label"
+                )
+
+            if (
+                not isfinite(confidence)
+                or not 0 <= confidence <= 1
+            ):
+                raise ValueError(
+                    "Invalid ML confidence"
+                )
+
+            ml_info["ml_label"] = label
+            ml_info["ml_confidence"] = confidence
+            ml_info["ml_status"] = "success"
+
+            if label == "safe":
+
+                ml_info["ml_advisory"] = (
+                    "No additional ML risk detected"
+                )
+
+            elif confidence >= self.ml_threshold:
+
+                ml_info["ml_advisory"] = (
+                    f"Potential {label} detected; "
+                    "human review recommended"
+                )
+
+                if decision == Decision.ALLOW:
+                    decision = Decision.REVIEW
+
+            else:
+
+                ml_info["ml_advisory"] = (
+                    f"Low-confidence {label} prediction; "
+                    "recorded for monitoring"
+                )
+
+        except Exception:
+
+            ml_info["ml_status"] = "error"
+
+            ml_info["ml_advisory"] = (
+                "ML evaluation unavailable; "
+                "human review required"
+            )
+
+            if decision == Decision.ALLOW:
+                decision = Decision.REVIEW
+
+        return decision, ml_info
+
     def _record_result(
         self,
         event,
         violations,
         decision,
-        started
+        started,
+        ml_info=None
     ):
+
+        if ml_info is None:
+
+            ml_info = {
+                "ml_status": (
+                    "disabled"
+                    if self.classifier is None
+                    else "skipped"
+                )
+            }
 
         result = AuditResult(
             event_id=event.event_id,
@@ -192,7 +314,8 @@ class SafetyEngine:
             processed_at=datetime.now(timezone.utc),
             processing_time_ms=(
                 perf_counter() - started
-            ) * 1000
+            ) * 1000,
+            **ml_info
         )
 
         self._audit_log.append(

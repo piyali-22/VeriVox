@@ -1,7 +1,8 @@
 
+
 from datetime import datetime
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
 from pydantic import BaseModel, Field, ConfigDict, AwareDatetime
@@ -39,12 +40,20 @@ class ConversationEvent(BaseModel):
         default_factory=lambda: str(uuid4()),
         min_length=1
     )
+
     call_id: str = Field(min_length=1)
+
     sequence: int = Field(ge=1, strict=True)
+
     timestamp: AwareDatetime
+
     event_type: EventType
+
     text: str = Field(default="", max_length=10000)
-    metadata: dict[str, Any] = Field(default_factory=dict)
+
+    metadata: dict[str, Any] = Field(
+        default_factory=dict
+    )
 
 
 class Violation(BaseModel):
@@ -58,6 +67,28 @@ class AuditResult(BaseModel):
     event_id: str
     call_id: str
     decision: Decision
-    violations: list[Violation] = Field(default_factory=list)
+
+    violations: list[Violation] = Field(
+        default_factory=list
+    )
+
     processed_at: datetime
+
     processing_time_ms: float = Field(ge=0)
+
+    ml_label: str | None = None
+
+    ml_confidence: float | None = Field(
+        default=None,
+        ge=0,
+        le=1
+    )
+
+    ml_status: Literal[
+        "disabled",
+        "skipped",
+        "success",
+        "error"
+    ] = "disabled"
+
+    ml_advisory: str = ""
