@@ -76,11 +76,14 @@ jobs:
             -p 127.0.0.1:8000:8000 \
             verivox:ci
 
-      - name: Verify application health
+            - name: Verify application health
         run: |
-          curl --fail --retry 15 \
-            --retry-delay 2 \
-            --retry-connrefused \
+          curl --fail --show-error --silent \
+            --retry 20 \
+            --retry-all-errors \
+            --retry-delay 3 \
+            --connect-timeout 5 \
+            --max-time 10 \
             http://127.0.0.1:8000/gateway/api/health
 
       - name: Verify frontend
