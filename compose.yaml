@@ -22,5 +22,27 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  evaluation:
+    profiles:
+      - evaluation
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: verivox:local
+
+    command:
+      - python
+      - benchmarks/run_evaluation.py
+
+    restart: "no"
+
+    healthcheck:
+      disable: true
+
+    security_opt:
+      - no-new-privileges:true
+
 volumes:
   verivox-storage:
