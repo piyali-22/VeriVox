@@ -112,7 +112,7 @@ From the repository root:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.lock.txt
 $env:PYTHONPATH="src"
 
 python -m uvicorn verivox.api:app --host 127.0.0.1 --port 8000 --workers 1
@@ -153,9 +153,7 @@ conflict.
 The Docker configuration includes a separate persistent database
 volume and a non-root runtime user.
 
-The container application was smoke-tested locally using FastAPI
-TestClient. Actual Docker image execution was not locally verified
-because Docker was unavailable in the development environment.
+Docker construction and container execution were verified through GitHub Actions on Linux. Docker was unavailable on the local Windows development machine.
 
 ## Trusted Identity Verification
 

@@ -119,7 +119,7 @@ not a guarantee that every possible input is safe.
 The machine learning evaluation is limited by its small
 synthetic dataset.
 
-Docker execution was not locally verified.
+Docker execution was verified through Linux GitHub Actions, but not on the local Windows development machine.
 
 ## Disclosure
 

@@ -1,133 +1,91 @@
 
-# VeriVox — Challenge Submission
+# VeriVox — Technical Submission
 
-## Project Information
+- **Problem 4:** AI Voice Agent Safety & Invariant Verification
+- **Candidate:** Piyali Khaitan
+- **Institution:** Vellore Institute of Technology, Chennai
+- **Registration Number:** 23BCE1586
+- **Repository:** https://github.com/piyali-22/VeriVox
+- **Verified Implementation Commit:** `2ea43a6`
 
-**Project:** VeriVox
+## 1. Problem Definition
 
-**Challenge:** Yubi Campus Engineering Challenge
+Autonomous financial voice agents must communicate accurately while protecting customer privacy, respecting consent and preventing coercive recovery practices. At 100,000 daily calls, manual monitoring alone cannot reliably identify every violation.
 
-**Problem:** Problem 4 — Financial Voice Agent Safety
+VeriVox provides an event-driven safety gateway that evaluates proposed conversation actions before approval, enforces financial and conversational invariants, and records auditable decisions.
 
-**Developer:** Piyali
+## 2. Solution Approach
 
-**Institution:** Vellore Institute of Technology, Chennai
+The gateway classifies conversation events as ALLOW, REVIEW or BLOCK using deterministic policies, contextual state validation, linguistic patterns and an advisory machine learning classifier.
 
-## Executive Summary
+For example, a repayment agent attempting to disclose an outstanding balance before identity verification is blocked. After trusted verification, an accurate disclosure can proceed. Credential requests, threats and excessive settlement discounts are intercepted.
 
-VeriVox is a state-aware safety gateway for autonomous
-financial voice agents.
+Deterministic violations cannot be overridden by machine learning. Uncertain classifications are directed towards review rather than automatic approval.
 
-The system evaluates proposed conversation events against
-financial constraints, identity verification requirements,
-conversation lifecycle rules and language safety checks.
+## 3. UI Design
 
-A hybrid architecture combines deterministic policies with
-advisory machine learning to produce ALLOW, REVIEW or BLOCK
-decisions.
+The React and TypeScript interface contains seven workspaces: Overview, Conversation Studio, Audit Explorer, Policy Registry, Model Intelligence, Adversarial Lab and System Health.
 
-The application provides an interactive demonstration
-environment, persistent audit records, policy inspection,
-adversarial testing and performance transparency.
+Conversation Studio supports interactive financial conversations, browser speech recognition and approved-message playback. Decision explanations, policy identifiers and chronological audit records make safety outcomes inspectable. Responsive layouts and light/dark themes support different viewing environments.
 
-## Proposed Solution
+## 4. System Architecture & Technical Approach
 
-Instead of relying exclusively on an AI model to determine
-whether a financial conversation is safe, VeriVox separates
-hard financial constraints from probabilistic language
-classification.
+FastAPI exposes typed endpoints validated through Pydantic. A stateful Python engine evaluates thirteen configurable YAML policies. Per-call state tracks identity verification, lifecycle status, timestamps and accepted event sequences.
 
-Deterministic policy violations cannot be overridden by
-the classifier.
+Financial amounts use integer paise to avoid floating-point rounding errors. Settlement discounts must remain within the registered account limit.
 
-Only allowed events advance the accepted conversation state.
+Dictionary-based state and event lookups provide average O(1) access. Policy evaluation scales with the number of applicable rules and input length.
 
-## Implemented Deliverables
+The ML component combines word and character TF-IDF features with logistic regression. Character features improve coverage of lexical variations. Unsafe predictions above a 0.70 confidence threshold can escalate otherwise allowed messages to REVIEW.
 
-- Configurable financial safety policy engine.
-- Conversation state and sequence verification.
-- Trusted identity verification mechanism.
-- Financial amount and settlement validation.
-- Rule-based NLP safety checks.
-- Advisory machine learning classifier.
-- Persistent audit and conversation storage.
-- Interactive React demonstration application.
-- Browser speech recognition and approved playback.
-- Adversarial scenario simulator.
-- Performance benchmarking.
-- Docker packaging and CI configuration.
+SQLite provides transactional persistence for account context, conversation state and audit records.
 
-## Technical Results
+## 5. Invariants, Concurrency & Edge Conditions
 
-| Evaluation | Recorded result |
+The engine enforces identity-gated disclosure, accurate financial amounts, settlement limits, restricted calling hours, credential protection, ordered events and valid lifecycle transitions.
+
+Only ALLOW decisions advance conversation state. Repeated identical events return their previous result, while conflicting event identifiers are blocked.
+
+A reentrant lock serializes state mutations within one process. Persistence failures trigger rollback and fail-closed behavior. Trusted identity verification requires a server-side credential.
+
+The implementation includes 161 automated regression tests and seven trusted-verification checks.
+
+## 6. Empirical Benchmarks & Performance Metrics
+
+Local evaluation used Windows, an AMD64 processor and Python 3.11.9.
+
+| Evaluation | Measured result |
 |---|---|
-| Backend regression tests | 161 passed |
-| Trusted verification checks | 7 passed |
 | Adversarial scenarios | 15/15 passed |
 | Adversarial assertions | 37/37 passed |
-| Deterministic benchmark | 100,000 events |
-| Hybrid benchmark | 10,000 events |
-| Deterministic throughput | 1,580.61 events/sec |
-| Hybrid throughput | 218.60 events/sec |
-| Deterministic P95 latency | 0.3143 ms |
-| Hybrid P95 latency | 5.8843 ms |
-| ML evaluation accuracy | 91.67% |
+| ML accuracy | 91.67% |
 | ML macro F1 | 90.74% |
-| Frontend lint | Passed |
-| Frontend production build | Passed |
+| Deterministic event throughput | 1,580.61 events/s |
+| Hybrid event throughput | 218.60 events/s |
+| Synthetic call sessions | 100,000 completed |
+| Call-scale events | 600,000 |
+| Call-scale assertions | 1,580,000 passed |
+| Observed invariant failures | 0 |
+| Call-scale execution time | 68.57 seconds |
+| Call-scale P95 latency | 0.0427 ms |
+| Local automated evaluation | 12.24 seconds |
 
-## Demonstration Workflow
+The call-scale benchmark uses independent batches of 1,000 interleaved six-event sessions. It excludes ML, persistence, HTTP and audio. The ML evaluation uses 24 synthetic samples after training on 72 samples.
 
-1. Open the Overview workspace.
-2. Start a synthetic financial conversation.
-3. Submit a normal agent greeting.
-4. Inspect the safety decision and explanation.
-5. Submit a confidential credential request.
-6. Observe the blocking decision.
-7. Submit an abusive or suspicious message.
-8. Observe the review outcome.
-9. Inspect the persistent audit records.
-10. Run the isolated adversarial simulation.
-11. Examine model evaluation results.
-12. Review performance measurements in System Health.
+GitHub CI verified Linux dependency installation, Docker construction, automated evaluation within three minutes and application smoke tests.
 
-## Reproducibility
+## 7. Trade-Off Analysis & Scalability Limits
 
-Installation and execution instructions are provided in README.md.
+Deterministic rules provide explainability but cannot capture every linguistic variation. ML improves coverage but introduces classification errors; safe-class recall was only 50% on the small evaluation dataset.
 
-The repository includes source code, dependency specifications,
-policy configuration, synthetic datasets, model artifacts,
-benchmark results and automated tests.
+At tenfold workload growth, serialized processing, SQLite writes and retained in-memory audit records become potential bottlenecks. Production evolution would require call-ID partitioning, durable event queues, bounded caches, distributed state management and independently scalable inference workers.
 
-Docker and GitHub Actions configuration are included.
+The measured benchmarks establish prototype behavior, not production telephony capacity or universal safety guarantees.
 
-## Limitations
+## 8. AI Assistance Audit Log
 
-VeriVox is a controlled engineering prototype rather than a
-production financial compliance platform.
+ChatGPT assisted architecture, implementation, synthetic dataset generation, testing, debugging and documentation. The developer executed commands, inspected outputs and applied corrections.
 
-The ML dataset is synthetic and small. The performance benchmark
-excludes network transport, database persistence and voice
-processing.
+An initial AI-generated FastAPI container lifespan used an asynchronous generator instead of an asynchronous context manager. Startup testing exposed the defect. Applying `asynccontextmanager` corrected it, and subsequent smoke tests passed.
 
-The prototype does not integrate with real financial accounts
-or live telephony infrastructure.
-
-Docker execution has not been locally verified.
-
-## AI Assistance
-
-AI-assisted development was used for implementation,
-debugging, testing and documentation.
-
-A detailed disclosure is provided in docs/AI_AUDIT_LOG.md.
-
-## Conclusion
-
-VeriVox demonstrates how deterministic financial constraints,
-conversation-state verification and advisory language
-classification can be combined into an inspectable safety
-gateway for autonomous financial voice agents.
-
-The project emphasizes reproducible evaluation, explicit
-decision outcomes and transparent reporting of limitations.
+Further corrections addressed React compilation, hook cleanup and persistent storage isolation. Detailed assistance and limitations are documented in `docs/AI_AUDIT_LOG.md`.
