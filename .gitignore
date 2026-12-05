@@ -42,3 +42,9 @@ logs/
 *.db-shm
 *.sqlite
 *.sqlite3
+# Additional security exclusions
+*.pem
+*.key
+*.pfx
+*.p12
+storage/

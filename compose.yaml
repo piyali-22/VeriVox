@@ -1,0 +1,26 @@
+
+services:
+  verivox:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: verivox:local
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    environment:
+      VERIVOX_VERIFICATION_KEY: ${VERIVOX_VERIFICATION_KEY:-}
+      VERIVOX_DATABASE_PATH: /app/storage/verivox.db
+
+    volumes:
+      - verivox-storage:/app/storage
+
+    restart: unless-stopped
+
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  verivox-storage:
